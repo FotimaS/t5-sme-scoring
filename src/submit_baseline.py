@@ -10,15 +10,17 @@ EXPECTED_REQUESTS = 1741
 MODEL_NAME = "taxdebt_leverage"
 
 
-def validate_scores(scores, requested_ids):
-    if len(requested_ids) != EXPECTED_REQUESTS:
-        raise SystemExit(f"Test arizalari soni: {len(requested_ids)}")
+def validate_scores(scores, requested_ids, expected_requests=EXPECTED_REQUESTS):
+    if len(requested_ids) != expected_requests:
+        raise SystemExit(
+            f"Test arizalari soni: {len(requested_ids)}. "
+            f"Kutilgan: {expected_requests}.")
 
-    if None in requested_ids or len(set(requested_ids)) != EXPECTED_REQUESTS:
+    if None in requested_ids or len(set(requested_ids)) != expected_requests:
         raise SystemExit("Test ro‘yxatida NULL yoki takroriy app_id bor.")
 
     scored_ids = [app_id for app_id, _, _ in scores]
-    if len(scored_ids) != EXPECTED_REQUESTS or set(scored_ids) != set(requested_ids):
+    if len(scored_ids) != expected_requests or set(scored_ids) != set(requested_ids):
         raise SystemExit("Baseline natijalari test app_id ro‘yxatiga mos kelmadi.")
 
     for app_id, pd, rating in scores:
@@ -41,7 +43,10 @@ def main():
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--submit", action="store_true")
     parser.add_argument("--team")
+    parser.add_argument("--expected-requests", type=int, default=EXPECTED_REQUESTS)
     args = parser.parse_args()
+    if args.expected_requests < 1:
+        parser.error("--expected-requests kamida 1 bo‘lishi kerak.")
 
     team = args.team.strip() if args.team else ""
     if args.submit and not team:
@@ -58,7 +63,7 @@ def main():
 
             cursor.execute(query)
             scores = cursor.fetchall()
-            validate_scores(scores, requested_ids)
+            validate_scores(scores, requested_ids, args.expected_requests)
 
             if args.dry_run:
                 return
